@@ -1,0 +1,6 @@
+{
+  "name": "SGEF - Escala de Férias Escolares",
+  "description": "Sistema de Gestão e Escala de Férias Regulamentares dos servidores escolares com integração ao Google Calendar e notificações.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,76 @@
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Paleta Corporativa SGEF - SRE Carangola / SEE-MG */
+  --color-brand-navy: #0f172a;
+  --color-brand-blue: #1e3a8a;
+  --color-brand-accent-blue: #2563eb;
+  --color-brand-emerald: #059669;
+  --color-brand-emerald-light: #10b981;
+  --color-brand-slate: #f8fafc;
+  --color-brand-surface-dark: #0b0f19;
+}
+
+:root {
+  color-scheme: light;
+  --app-bg: #f8fafc;
+  --app-surface: #ffffff;
+  --app-surface-subtle: #f1f5f9;
+  --app-border: #e2e8f0;
+  --app-text: #0f172a;
+  --app-text-muted: #64748b;
+  --brand-primary: #1e3a8a;
+  --brand-accent: #059669;
+}
+
+.dark {
+  color-scheme: dark;
+  --app-bg: #0b0f19;
+  --app-surface: #111827;
+  --app-surface-subtle: #1e293b;
+  --app-border: #1f2937;
+  --app-text: #f8fafc;
+  --app-text-muted: #94a3b8;
+  --brand-primary: #3b82f6;
+  --brand-accent: #10b981;
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .touch-target {
+    min-height: 48px;
+    min-width: 48px;
+  }
+}
+
+/* Transição suave de temas globais */
+body {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Evita zoom automático indesejado em inputs no iOS/Android e otimiza touch */
+@media screen and (max-width: 768px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Impressão Limpa Padrão SEE/MG */
+@media print {
+  body {
+    background-color: white !important;
+    color: black !important;
+  }
+  header, nav, footer, button, .no-print {
+    display: none !important;
+  }
+}

@@ -1,0 +1,649 @@
+<!-- Cabeçalho Exclusivo para Impressão / PDF Oficial (Oculto em tela) -->
+<div class="hidden print:block mb-6 border-b-2 border-slate-900 pb-4">
+  <div class="flex items-center justify-between gap-4">
+    <div>
+      <div class="text-xs uppercase font-bold tracking-wider text-slate-700">Governo do Estado de Minas Gerais</div>
+      <div class="text-lg font-black text-slate-950">Secretaria de Estado de Educação (SEE/MG)</div>
+      <div class="text-xs font-semibold text-slate-800">Superintendência Regional de Ensino de Carangola — DIPE</div>
+    </div>
+    <div class="text-right text-[11px] text-slate-600">
+      <div><strong>SGEF</strong> — Sistema de Gestão de Escala de Férias</div>
+      <div>Manual Operacional e Diretrizes Jurídicas</div>
+      <div>Perfil Selecionado: <strong>{{ selectedProfile() === 'ESCOLA_DIRECAO' ? 'Direção Escolar' : 'DIPE Regional' }}</strong></div>
+    </div>
+  </div>
+</div>
+
+<div class="space-y-6">
+  <!-- Top Hero Card com Identidade Visual SRE Carangola -->
+  <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 dark:from-slate-950 dark:via-blue-950/80 dark:to-slate-950 text-white rounded-2xl p-5 sm:p-7 shadow-sm border border-slate-800/80 dark:border-slate-800 print:hidden relative overflow-hidden transition-colors">
+    <div class="absolute -right-10 -bottom-10 opacity-10 pointer-events-none text-white">
+      <mat-icon class="text-[180px] w-[180px] h-[180px]">menu_book</mat-icon>
+    </div>
+
+    <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full tracking-wider flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Documentação Oficial SGEF
+          </span>
+          <span class="text-xs text-slate-300 font-medium">SRE Carangola • 30 Unidades Escolares</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-white">
+          Manuais de Uso e Guia de Procedimentos Operacionais
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+          Instruções técnicas, fluxogramas de conformidade, cálculo de dias úteis, jurisprudência e normas do 
+          <strong class="text-white">Memorando-Circular nº 20/2023/SEE/ALNP</strong> e <strong class="text-white">Lei Estadual nº 869/1952</strong>.
+        </p>
+      </div>
+
+      <!-- Ações Rápidas do Topo -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button
+          type="button"
+          (click)="printManual()"
+          class="flex items-center gap-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 font-bold px-4 py-2.5 rounded-xl text-xs shadow-sm transition-all cursor-pointer active:scale-95"
+          title="Gera visualização otimizada para impressão física A4 ou salvamento em PDF"
+        >
+          <mat-icon class="text-base text-blue-900 dark:text-blue-400">print</mat-icon>
+          <span>Gerar Manual em PDF / Imprimir</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra de Filtros, Seletor de Perfil e Busca Textual -->
+  <div class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs print:hidden space-y-4 transition-colors">
+    <!-- Linha 1: Seletor Dinâmico de Perfil (Role Selector com Signals) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Selecione o Manual Desejado</span>
+        <div class="text-xs text-slate-600 dark:text-slate-400">Alterna as orientações conforme a atribuição funcional</div>
+      </div>
+
+      <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl border border-slate-200 dark:border-slate-700 gap-1 w-full sm:w-auto">
+        <!-- Botão Guia da Escola -->
+        <button
+          type="button"
+          (click)="setProfile('ESCOLA_DIRECAO')"
+          [class]="selectedProfile() === 'ESCOLA_DIRECAO'
+            ? 'bg-blue-900 dark:bg-blue-600 text-white font-bold shadow-xs'
+            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
+          class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs transition-all cursor-pointer"
+        >
+          <mat-icon class="text-base">school</mat-icon>
+          <span>Guia da Escola (ESCOLA_DIRECAO)</span>
+        </button>
+
+        <!-- Botão Guia da DIPE / Regional -->
+        <button
+          type="button"
+          (click)="setProfile('DIPE_ADMIN')"
+          [class]="selectedProfile() === 'DIPE_ADMIN'
+            ? 'bg-blue-900 dark:bg-blue-600 text-white font-bold shadow-xs'
+            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
+          class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs transition-all cursor-pointer"
+        >
+          <mat-icon class="text-base">admin_panel_settings</mat-icon>
+          <span>Guia da DIPE / Regional (DIPE_ADMIN)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Linha 2: Busca Textual Reativa -->
+    <div class="flex flex-col md:flex-row md:items-center gap-3">
+      <div class="relative flex-1">
+        <mat-icon class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base">search</mat-icon>
+        <input
+          type="text"
+          [value]="searchQuery()"
+          (input)="setSearch($any($event.target).value)"
+          placeholder="Pesquisar por assunto, dúvida ou palavra-chave (ex: 'carência', 'fracionamento', 'SISAP', 'parto prematuro')..."
+          class="w-full pl-10 pr-9 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
+        />
+        @if (searchQuery()) {
+          <button
+            type="button"
+            (click)="clearSearch()"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-full cursor-pointer"
+          >
+            <mat-icon class="text-sm">close</mat-icon>
+          </button>
+        }
+      </div>
+
+      <!-- Tags de Atalho Rápido -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap hidden lg:inline">Atalhos:</span>
+        @for (tag of quickTags; track tag.query) {
+          <button
+            type="button"
+            (click)="setSearch(tag.query)"
+            [class]="searchQuery().toLowerCase() === tag.query.toLowerCase()
+              ? 'bg-blue-900 dark:bg-blue-600 text-white font-bold'
+              : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium'"
+            class="text-[11px] px-2.5 py-1 rounded-lg whitespace-nowrap transition-all cursor-pointer shrink-0"
+          >
+            {{ tag.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Indicador de busca ativa -->
+    @if (searchQuery()) {
+      <div class="flex items-center justify-between text-xs bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/60 rounded-xl px-3.5 py-2 text-blue-900 dark:text-blue-200">
+        <div class="flex items-center gap-2">
+          <mat-icon class="text-sm">filter_alt</mat-icon>
+          <span>Exibindo resultados para: <strong>"{{ searchQuery() }}"</strong></span>
+        </div>
+        <button
+          type="button"
+          (click)="clearSearch()"
+          class="font-bold underline hover:text-blue-950 dark:hover:text-white cursor-pointer"
+        >
+          Limpar busca
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MÓDULO 1: GUIA DO USUÁRIO ESCOLAR (Perfil: ESCOLA_DIRECAO)                -->
+  <!-- ========================================================================= -->
+  @if (selectedProfile() === 'ESCOLA_DIRECAO') {
+    <div class="space-y-6">
+      <!-- Banner de Contexto Escolar -->
+      <div class="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/60 rounded-2xl p-4 sm:p-5 flex items-start gap-3.5 transition-colors">
+        <div class="w-9 h-9 rounded-xl bg-blue-900 dark:bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <mat-icon class="text-lg">school</mat-icon>
+        </div>
+        <div class="text-xs text-blue-950 dark:text-blue-100 space-y-1">
+          <div class="font-bold text-sm text-blue-900 dark:text-blue-300">Perfil: Direção Escolar & Gestão da Secretaria — Quadro Administrativo Exclusivo</div>
+          <p class="leading-relaxed text-slate-700 dark:text-slate-300">
+            Este módulo orienta diretores, secretários escolares e assistentes técnicos (ATB / ASB) no planejamento,
+            lançamento de datas úteis, conferência da carência de 11 meses e transmissão da escala anual à DIPE/SRE Carangola.
+            <strong>Atenção:</strong> O SGEF destina-se estritamente aos servidores do <strong>Quadro Administrativo</strong> (escala individual contínua de 25 dias úteis). Os servidores do Quadro do Magistério (Professores e Especialistas) usufruem férias e recessos coletivos fixados pelo Calendário Escolar da SEE/MG.
+          </p>
+        </div>
+      </div>
+
+      <!-- Passo a Passo Ilustrado em Cards Modernos -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Passo 1: Cadastro de Servidores e Verificação de Carência -->
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-300 px-2 py-0.5 rounded-md">
+              Passo 1
+            </span>
+            <span class="text-xs font-semibold text-slate-400 dark:text-slate-500 flex items-center gap-1">
+              <mat-icon class="text-xs">lock_clock</mat-icon> Regra Inviolável
+            </span>
+          </div>
+          <h3 class="text-sm font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <mat-icon class="text-blue-900 dark:text-blue-400 text-base">person_add</mat-icon>
+            Cadastro de Servidores & Carência de 11 Meses
+          </h3>
+          <div class="text-xs text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+            <p>
+              Cadastre cada servidor com seu <strong class="text-slate-800 dark:text-slate-100">MASP válido</strong> (ex: 1.048.293-1), nome completo, cargo formal 
+              (ASBD1/A, ATBD1/A) e data exata de admissão no cargo.
+            </p>
+            <div class="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
+              <div class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1 text-[11px]">
+                <mat-icon class="text-amber-600 dark:text-amber-400 text-xs">warning</mat-icon>
+                <span>Trava de Carência (Memorando-Circular nº 20/2023):</span>
+              </div>
+              <p class="text-[11px] text-slate-600 dark:text-slate-400">
+                O servidor deve possuir no mínimo <strong class="text-slate-800 dark:text-slate-200">11 meses de efetivo exercício</strong> até o primeiro dia de férias.
+                Para contratados (Lei nº 23.750/2020), se houver dispensa em 31/12 e nova admissão em 02/01, a carência é reiniciada.
+                O sistema emite um alerta caso a data de início seja anterior a 11 meses da admissão.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Passo 2: Lançamento de Escala e Cálculo de Dias Úteis -->
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-300 px-2 py-0.5 rounded-md">
+              Passo 2
+            </span>
+            <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+              <mat-icon class="text-xs">calculate</mat-icon> Automação 100%
+            </span>
+          </div>
+          <h3 class="text-sm font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <mat-icon class="text-blue-900 dark:text-blue-400 text-base">calendar_month</mat-icon>
+            Lançamento de Frações & Cálculo de Dias Úteis
+          </h3>
+          <div class="text-xs text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+            <p>
+              Selecione o tipo de fracionamento para os 25 dias úteis regulamentares:
+            </p>
+            <ul class="list-disc list-inside space-y-1 text-[11px] font-medium text-slate-700 dark:text-slate-300">
+              <li><strong class="text-slate-800 dark:text-slate-100">Integral:</strong> 25 dias úteis contínuos.</li>
+              <li><strong class="text-slate-800 dark:text-slate-100">Fracionado em 2 períodos:</strong> 15 + 10 dias, 10 + 15 dias ou 12 + 13 dias úteis.</li>
+              <li><strong class="text-slate-800 dark:text-slate-100">Piso Obrigatório:</strong> Nenhuma fração pode ter menos de 10 dias úteis.</li>
+            </ul>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              O motor do SGEF exclui automaticamente sábados, domingos e a tabela oficial de feriados nacionais/estaduais,
+              projetando o dia final de gozo e a data exata do primeiro dia útil de retorno ao trabalho.
+            </p>
+          </div>
+        </div>
+
+        <!-- Passo 3: Reordenação e Relatório Oficial Timbrado A4 -->
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-300 px-2 py-0.5 rounded-md">
+              Passo 3
+            </span>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <mat-icon class="text-xs">print</mat-icon> Formato A4 SEE/MG
+            </span>
+          </div>
+          <h3 class="text-sm font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <mat-icon class="text-blue-900 dark:text-blue-400 text-base">picture_as_pdf</mat-icon>
+            Reordenação da Lista & Relatório Oficial Timbrado
+          </h3>
+          <div class="text-xs text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+            <p>
+              Utilize os botões de <strong class="text-slate-800 dark:text-slate-100">Subir / Descer</strong> na tabela da escala para ordenar os servidores por
+              antiguidade, setor de trabalho ou prioridade de atendimento da escola.
+            </p>
+            <p>
+              Acesse a aba <strong class="text-slate-800 dark:text-slate-100">Relatório Oficial (PDF)</strong> para gerar a folha timbrada oficial da SEE/MG,
+              contendo cabeçalho institucional, código INEP/SEE da escola, espaço para assinatura física do Diretor e
+              resumo detalhado de todas as frações planejadas para arquivo na pasta funcional.
+            </p>
+          </div>
+        </div>
+
+        <!-- Passo 4: Sincronização com Google Calendar & Avisos -->
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-300 px-2 py-0.5 rounded-md">
+              Passo 4
+            </span>
+            <span class="text-xs font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1">
+              <mat-icon class="text-xs">cloud_done</mat-icon> Integração Google
+            </span>
+          </div>
+          <h3 class="text-sm font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <mat-icon class="text-blue-900 dark:text-blue-400 text-base">sync</mat-icon>
+            Sincronização com Google Calendar & Alertas
+          </h3>
+          <div class="text-xs text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+            <p>
+              Sincronize as datas diretamente com a agenda institucional do Google Workspace através de 2 modalidades:
+            </p>
+            <ul class="list-disc list-inside space-y-1 text-[11px] font-medium text-slate-700 dark:text-slate-300">
+              <li><strong class="text-slate-800 dark:text-slate-100">Web Intent com 1 clique:</strong> Abre a tela de agendamento do Google Agenda já preenchida.</li>
+              <li><strong class="text-slate-800 dark:text-slate-100">Exportação em lote .ICS:</strong> Baixa o arquivo universal de calendário da escola.</li>
+            </ul>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              O painel emite alertas automáticos com 15 dias de antecedência para cada início de férias e avisos de retorno previsto.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seção Específica: Gestão de Licenças e Acúmulos Excepcionais -->
+      <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
+        <div class="flex items-center gap-2 text-blue-900 dark:text-blue-400">
+          <mat-icon class="text-xl">health_and_safety</mat-icon>
+          <h3 class="text-base font-black text-slate-900 dark:text-slate-100">
+            Procedimentos para Reprogramação, Licenças Médicas e Acúmulo Excepcional
+          </h3>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <!-- Card A: Reprogramação Ordinária -->
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+              <mat-icon class="text-blue-900 dark:text-blue-400 text-sm">edit_calendar</mat-icon>
+              <span>Reprogramação Ordinária</span>
+            </div>
+            <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+              Deve ser solicitada obrigatoriamente com antecedência mínima de <strong class="text-slate-800 dark:text-slate-100">30 dias</strong> (item 6.3 do Memorando-Circular nº 20/2023).
+              Alterações com prazo inferior a 30 dias são <strong class="text-slate-800 dark:text-slate-100">bloqueadas</strong>, salvo exceção comprovada por Licença Médica Emergencial / Afastamento Legal com nº de laudo/protocolo. O novo período não pode ultrapassar 31 de dezembro.
+            </p>
+          </div>
+
+          <!-- Card B: Parto Prematuro durante as férias -->
+          <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 space-y-2">
+            <div class="font-bold text-emerald-950 dark:text-emerald-200 flex items-center gap-1.5">
+              <mat-icon class="text-emerald-700 dark:text-emerald-400 text-sm">child_friendly</mat-icon>
+              <span>Parto Prematuro nas Férias</span>
+            </div>
+            <p class="text-emerald-900 dark:text-emerald-300 leading-relaxed">
+              As férias são <strong class="text-emerald-950 dark:text-emerald-100">interrompidas imediatamente</strong> na data do parto. Inicia-se a licença-maternidade
+              de 180 dias. O saldo residual de dias úteis remanescentes é calculado e programado para gozo a contar do
+              1º dia útil após o fim da licença.
+            </p>
+          </div>
+
+          <!-- Card C: Vedação Legal de LTS durante as Férias -->
+          <div class="p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 space-y-2">
+            <div class="font-bold text-rose-950 dark:text-rose-200 flex items-center gap-1.5">
+              <mat-icon class="text-rose-700 dark:text-rose-400 text-sm">block</mat-icon>
+              <span>Vedação de LTS nas Férias</span>
+            </div>
+            <p class="text-rose-900 dark:text-rose-300 leading-relaxed">
+              Conforme <strong class="text-rose-950 dark:text-rose-100">OS SEPLAG/SCAP nº 10/2014</strong>, adoecer durante as férias NÃO interrompe o período.
+              O afastamento médico só passa a contar a partir do primeiro dia útil subsequente à data prevista de retorno.
+            </p>
+          </div>
+        </div>
+
+        <div class="p-3.5 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-xl text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2.5">
+          <mat-icon class="text-amber-700 dark:text-amber-400 shrink-0 text-base">rule</mat-icon>
+          <div class="space-y-1">
+            <strong class="font-bold">Regra de Não-Interferência de Saldo (Art. 154 da Lei Estadual nº 869/1952):</strong>
+            <p class="leading-relaxed text-amber-900 dark:text-amber-300">
+              Quando uma licença médica ou maternidade transpõe o ano civil (atravessa 31 de dezembro), o saldo remanescente é
+              transportado para o ano seguinte em protocolo isolado. Esse saldo <strong>NÃO consome nem reduz os 25 dias úteis</strong>
+              regulamentares a que o servidor tem direito no novo exercício fiscal.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ========================================================================= -->
+  <!-- MÓDULO 2: GUIA DO ADMINISTRADOR CENTRAL (Perfil: DIPE_ADMIN)              -->
+  <!-- ========================================================================= -->
+  @if (selectedProfile() === 'DIPE_ADMIN') {
+    <div class="space-y-6">
+      <!-- Banner de Contexto Regional -->
+      <div class="bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/60 rounded-2xl p-4 sm:p-5 flex items-start gap-3.5 transition-colors">
+        <div class="w-9 h-9 rounded-xl bg-indigo-900 dark:bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <mat-icon class="text-lg">admin_panel_settings</mat-icon>
+        </div>
+        <div class="text-xs text-indigo-950 dark:text-indigo-100 space-y-1">
+          <div class="font-bold text-sm text-indigo-900 dark:text-indigo-300">Perfil: Analista Regional DIPE / Superintendência de Carangola</div>
+          <p class="leading-relaxed text-slate-700 dark:text-slate-300">
+            Este módulo orienta os analistas e gestores regionais de pessoal na auditoria macro, homologação centralizada
+            das 30 escolas estaduais, resolução de conflitos setoriais e consolidação dos lotes para envio ao SISAP.
+          </p>
+        </div>
+      </div>
+
+      <!-- 4 Pilares de Operação da DIPE -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Pilar 1: Monitoramento do Painel Regional -->
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-950 text-indigo-900 dark:text-indigo-300 px-2 py-0.5 rounded-md">
+              Pilar 1
+            </span>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <mat-icon class="text-xs">domain</mat-icon> 30 Unidades Polo
+            </span>
+          </div>
+          <h3 class="text-sm font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <mat-icon class="text-indigo-900 dark:text-indigo-400 text-base">dashboard</mat-icon>
+            Monitoramento do Painel Regional da DIPE
+          </h3>
+          <div class="text-xs text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+            <p>
+              Acompanhe em tempo real a <strong class="text-slate-800 dark:text-slate-100">Taxa Global de Homologação</strong> da circunscrição regional.
+              O painel classifica as escolas nos 4 estágios oficiais:
+            </p>
+            <div class="grid grid-cols-2 gap-2 text-[11px] font-medium">
+              <div class="p-2 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-300 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                ✓ 100% Homologado
+              </div>
+              <div class="p-2 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 rounded-lg border border-amber-200 dark:border-amber-800">
+                ⏳ Pendente Homologação
+              </div>
+              <div class="p-2 bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-300 rounded-lg border border-blue-200 dark:border-blue-800">
+                ✎ Em Elaboração
+              </div>
+              <div class="p-2 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-300 rounded-lg border border-rose-200 dark:border-rose-800">
+                ⚠ Sem Lançamentos
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              Filtre por município (Carangola, Espera Feliz, Divino, Tombos, Fervedouro, etc.) para cobrar as unidades em atraso.
+            </p>
+          </div>
+        </div>
+
+        <!-- Pilar 2: Homologação com Carimbo Eletrônico SHA-256 -->
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-950 text-indigo-900 dark:text-indigo-300 px-2 py-0.5 rounded-md">
+              Pilar 2
+            </span>
+            <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+              <mat-icon class="text-xs">verified</mat-icon> Imutabilidade Criptográfica
+            </span>
+          </div>
+          <h3 class="text-sm font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <mat-icon class="text-indigo-900 dark:text-indigo-400 text-base">lock</mat-icon>
+            Fechamento de Folha & Carimbo Eletrônico SHA-256
+          </h3>
+          <div class="text-xs text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+            <p>
+              Ao homologar a folha de férias de uma escola, o SGEF executa a <strong class="text-slate-800 dark:text-slate-100">conferência dos 25 dias úteis</strong> de cada servidor.
+              Havendo rascunhos pendentes ou irregularidades, a homologação é bloqueada (HTTP 422).
+            </p>
+            <p>
+              Aprovação gera um <strong class="text-slate-800 dark:text-slate-100">hash SHA-256 canônico único</strong> (ex: 52eb48465d583b2f...), gravando a data/hora, MASP do
+              diretor responsável e selo digital de auditoria que impede alterações retroativas sem rastro documental.
+            </p>
+          </div>
+        </div>
+
+        <!-- Pilar 3: Gestão de Conflitos e Sobreposições -->
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-950 text-indigo-900 dark:text-indigo-300 px-2 py-0.5 rounded-md">
+              Pilar 3
+            </span>
+            <span class="text-xs font-semibold text-amber-700 dark:text-amber-400 flex items-center gap-1">
+              <mat-icon class="text-xs">notification_important</mat-icon> Revezamento Mandatório
+            </span>
+          </div>
+          <h3 class="text-sm font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <mat-icon class="text-indigo-900 dark:text-indigo-400 text-base">warning_amber</mat-icon>
+            Resolução de Conflitos Setoriais
+          </h3>
+          <div class="text-xs text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+            <p>
+              O sistema detecta automaticamente sobreposições críticas entre servidores do mesmo setor na unidade escolar
+              (ex: dois secretários ou toda a equipe de apoio ASB agendada para o mesmo mês).
+            </p>
+            <p>
+              A DIPE orienta a direção da escola a aplicar o <strong class="text-slate-800 dark:text-slate-100">revezamento compulsório</strong> a bem do serviço público,
+              garantindo o funcionamento contínuo do atendimento escolar ao longo de todo o ano letivo.
+            </p>
+          </div>
+        </div>
+
+        <!-- Pilar 4: Exportação e Digitação no SISAP -->
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-950 text-indigo-900 dark:text-indigo-300 px-2 py-0.5 rounded-md">
+              Pilar 4
+            </span>
+            <span class="text-xs font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1">
+              <mat-icon class="text-xs">sync_alt</mat-icon> SEPLAG / SISAP
+            </span>
+          </div>
+          <h3 class="text-sm font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <mat-icon class="text-indigo-900 dark:text-indigo-400 text-base">table_view</mat-icon>
+            Consolidação & Integração com o SISAP
+          </h3>
+          <div class="text-xs text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+            <p>
+              Concluída a homologação regional no encerramento da taxação de novembro, a DIPE extrai o lote consolidado
+              formatado para alimentação no <strong class="text-slate-800 dark:text-slate-100">Sistema de Administração de Pessoal (SISAP)</strong>.
+            </p>
+            <p>
+              Cada linha exportada contém os campos canônicos: Código da Escola, MASP, Admissão, Cargo, Fração (1 ou 2),
+              Data Início, Data Fim, Dias Úteis e Hash de Validação.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ========================================================================= -->
+  <!-- SEÇÃO 3: PERGUNTAS FREQUENTES (FAQ) COM ACCORDION E BUSCA DINÂMICA        -->
+  <!-- ========================================================================= -->
+  <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+      <div class="flex items-center gap-2 text-blue-900 dark:text-blue-400">
+        <mat-icon class="text-xl">quiz</mat-icon>
+        <h2 class="text-base font-black text-slate-900 dark:text-slate-100">Perguntas Frequentes (FAQ) & Solução de Dúvidas</h2>
+      </div>
+      <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">
+        Exibindo {{ filteredFaqs().length }} de {{ faqs.length }} dúvidas catalogadas
+      </span>
+    </div>
+
+    <!-- Lista de Acordeões -->
+    <div class="space-y-2.5">
+      @for (faq of filteredFaqs(); track faq.id) {
+        <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden transition-all bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700">
+          <button
+            type="button"
+            (click)="toggleFaq(faq.id)"
+            class="w-full flex items-center justify-between p-4 text-left cursor-pointer bg-slate-50/70 dark:bg-slate-800/50 hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors gap-3"
+          >
+            <div class="flex items-center gap-3">
+              <span class="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-300 text-xs font-bold flex items-center justify-center shrink-0">
+                ?
+              </span>
+              <span class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">{{ faq.question }}</span>
+            </div>
+            <mat-icon
+              class="text-slate-400 dark:text-slate-500 text-base shrink-0 transition-transform duration-200"
+              [class.rotate-180]="isFaqOpen(faq.id)"
+            >
+              expand_more
+            </mat-icon>
+          </button>
+
+          @if (isFaqOpen(faq.id)) {
+            <div class="p-4 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 leading-relaxed space-y-2.5 animate-in fade-in duration-150">
+              <p>{{ faq.answer }}</p>
+              @if (faq.legalRef) {
+                <div class="flex items-center gap-1.5 text-[11px] font-semibold text-blue-900 dark:text-blue-300 bg-blue-50/70 dark:bg-blue-950/40 px-2.5 py-1 rounded-lg w-fit">
+                  <mat-icon class="text-xs text-blue-800 dark:text-blue-400">gavel</mat-icon>
+                  <span>Fundamentação: {{ faq.legalRef }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      } @empty {
+        <div class="p-8 text-center bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 space-y-2">
+          <mat-icon class="text-slate-400 text-2xl">search_off</mat-icon>
+          <div class="text-xs font-semibold">Nenhuma pergunta encontrada para os termos pesquisados.</div>
+          <button
+            type="button"
+            (click)="clearSearch()"
+            class="text-xs text-blue-900 dark:text-blue-400 font-bold underline cursor-pointer"
+          >
+            Limpar busca e exibir todas
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- SEÇÃO 4: QUADRO DE EMBASAMENTO LEGAL E NORMAS VIGENTES                    -->
+  <!-- ========================================================================= -->
+  <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
+    <div class="flex items-center gap-2 text-blue-900 dark:text-blue-400 border-b border-slate-100 dark:border-slate-800 pb-3">
+      <mat-icon class="text-xl">gavel</mat-icon>
+      <h2 class="text-base font-black text-slate-900 dark:text-slate-100">Quadro de Embasamento Legal & Normas Vigentes</h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      @for (norm of legalNorms; track norm.id) {
+        <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800/90 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-xs transition-all flex flex-col justify-between space-y-3">
+          <div class="space-y-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-md">
+              {{ norm.category }}
+            </span>
+            <h4 class="text-xs font-bold text-slate-900 dark:text-slate-100">{{ norm.name }}</h4>
+            <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">{{ norm.summary }}</p>
+          </div>
+
+          <button
+            type="button"
+            (click)="openNormModal(norm)"
+            class="inline-flex items-center gap-1.5 text-xs text-blue-900 dark:text-blue-400 hover:text-blue-950 dark:hover:text-blue-300 font-bold cursor-pointer pt-2 border-t border-slate-200/60 dark:border-slate-700/60"
+          >
+            <span>Ver Dispositivos Aplicados</span>
+            <mat-icon class="text-xs">arrow_forward</mat-icon>
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL DE DETALHES DA NORMA LEGAL                                          -->
+<!-- ========================================================================= -->
+@if (selectedNormForModal(); as norm) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-lg w-full overflow-hidden space-y-4 p-5 sm:p-6 transition-colors">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-300 px-2 py-0.5 rounded-md">
+            {{ norm.category }}
+          </span>
+          <h3 class="text-sm font-black text-slate-900 dark:text-slate-100 mt-1.5">{{ norm.name }}</h3>
+        </div>
+        <button
+          type="button"
+          (click)="closeNormModal()"
+          class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-full cursor-pointer"
+        >
+          <mat-icon class="text-base">close</mat-icon>
+        </button>
+      </div>
+
+      <div class="text-xs text-slate-700 dark:text-slate-300 space-y-3 leading-relaxed">
+        <div>
+          <strong class="text-slate-900 dark:text-slate-100 font-bold block mb-1">Ementa / Resumo da Norma:</strong>
+          <p class="text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200 dark:border-slate-700">{{ norm.summary }}</p>
+        </div>
+
+        <div>
+          <strong class="text-slate-900 dark:text-slate-100 font-bold block mb-1">Dispositivos Chave e Regras:</strong>
+          <p class="text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200 dark:border-slate-700">{{ norm.articles }}</p>
+        </div>
+
+        <div>
+          <strong class="text-slate-900 dark:text-slate-100 font-bold block mb-1">Impacto Prático no SGEF:</strong>
+          <p class="text-blue-900 dark:text-blue-200 bg-blue-50/80 dark:bg-blue-950/40 p-3 rounded-xl border border-blue-200/60 dark:border-blue-900/60 font-medium">
+            {{ norm.relevance }}
+          </p>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+        <button
+          type="button"
+          (click)="closeNormModal()"
+          class="px-4 py-2 bg-blue-900 dark:bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-950 dark:hover:bg-blue-700 transition-all cursor-pointer"
+        >
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+}

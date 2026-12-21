@@ -1,0 +1,45 @@
+# ==============================================================================
+# SGEF — Sistema de Gestão de Escala de Férias Regulamentares (SRE Carangola / SEE-MG)
+# Orquestração do Ambiente Piloto de Homologação (Staging)
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  sgef-app:
+    container_name: sgef-staging-app
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sgef-carangola:staging
+    restart: unless-stopped
+    ports:
+      # Mapeamento de porta: Staging 80 e porta local 8080 para a porta 8080 do contêiner
+      - "80:8080"
+      - "8080:8080"
+    environment:
+      - NODE_ENV=staging
+      - PORT=8080
+      - SGEF_APP_URL=https://carangola.mg.gov.br
+      - SMTP_HOST=smtp.gmail.com
+      - INSTITUTIONAL_EMAIL=sre.carangola.pessoal@educacao.mg.gov.br
+      - SGEF_JWT_SECRET=${SGEF_JWT_SECRET:?Defina SGEF_JWT_SECRET no ambiente antes de subir o staging}
+      - INSTITUTIONAL_PASS=${INSTITUTIONAL_PASS:-}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/health > /dev/null || node -e 'require(\"http\").get(\"http://localhost:8080/api/health\", (res) => process.exit(res.statusCode === 200 ? 0 : 1))' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - sgef-staging-net
+
+networks:
+  sgef-staging-net:
+    name: sgef-staging-network
+    driver: bridge

@@ -1,0 +1,296 @@
+@if (!authService.isAuthenticated()) {
+  <app-login-view />
+} @else {
+<div class="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col text-slate-800 dark:text-slate-100 antialiased selection:bg-blue-900 selection:text-white transition-colors duration-200">
+  
+  <!-- Cabeçalho Horizontal Superior (Nome do Sistema, Escola e Menu Cascata do Usuário) -->
+  <app-header
+    (newSchedule)="openNewScheduleModal()"
+    (openNotificationsTab)="setTab('calendar_sync')"
+    (openManualsTab)="setTab('manuals')"
+  />
+
+  <!-- Layout Principal: Sidebar Esquerda e Conteúdo Direto -->
+  <div class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-6 items-start">
+    
+    <!-- Sidebar Lateral Esquerda (Ordem Rigorosa Solicitada) -->
+    <aside class="w-full lg:w-64 shrink-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 shadow-sm print:hidden">
+      <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3 py-2 mb-2">
+        Navegação do Sistema
+      </div>
+
+      <nav class="space-y-1.5">
+        
+        @if (!authService.isTaxador()) {
+          <!-- 1º Quadro de Servidores -->
+          <button
+            type="button"
+            (click)="setTab('staff')"
+            [class]="currentTab() === 'staff'
+              ? 'bg-emerald-600 text-white font-bold shadow-md shadow-emerald-950/20'
+              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'"
+            class="w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs transition-all cursor-pointer"
+          >
+            <div class="flex items-center gap-2.5">
+              <mat-icon class="text-base">badge</mat-icon>
+              <span>Quadro de Servidores</span>
+            </div>
+            <span
+              [class]="currentTab() === 'staff' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'"
+              class="text-[10px] font-bold px-2 py-0.5 rounded-full"
+            >
+              {{ vacationService.currentSchoolStaff().length }}
+            </span>
+          </button>
+
+          <!-- Virada de Ano / Nova Escala -->
+          <button
+            type="button"
+            (click)="setTab('virada_ano')"
+            [class]="currentTab() === 'virada_ano'
+              ? 'bg-emerald-600 text-white font-bold shadow-md shadow-emerald-950/20'
+              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'"
+            class="w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs transition-all cursor-pointer"
+          >
+            <div class="flex items-center gap-2.5">
+              <mat-icon class="text-base">autorenew</mat-icon>
+              <span>Virada de Ano / Nova Escala</span>
+            </div>
+          </button>
+
+          <!-- 2º Escala de Férias Regulamentares -->
+          <button
+            type="button"
+            (click)="setTab('schedules')"
+            [class]="currentTab() === 'schedules'
+              ? 'bg-emerald-600 text-white font-bold shadow-md shadow-emerald-950/20'
+              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'"
+            class="w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs transition-all cursor-pointer"
+          >
+            <div class="flex items-center gap-2.5">
+              <mat-icon class="text-base">event_note</mat-icon>
+              <span>Escala de Férias</span>
+            </div>
+            <span
+              [class]="currentTab() === 'schedules' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'"
+              class="text-[10px] font-bold px-2 py-0.5 rounded-full"
+            >
+              {{ vacationService.currentSchoolSchedules().length }}
+            </span>
+          </button>
+
+          <!-- 3º Cronograma Anual -->
+          <button
+            type="button"
+            (click)="setTab('timeline')"
+            [class]="currentTab() === 'timeline'
+              ? 'bg-emerald-600 text-white font-bold shadow-md shadow-emerald-950/20'
+              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'"
+            class="w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs transition-all cursor-pointer"
+          >
+            <div class="flex items-center gap-2.5">
+              <mat-icon class="text-base">calendar_view_month</mat-icon>
+              <span>Cronograma Anual</span>
+            </div>
+          </button>
+
+          <!-- 4º Relatório Oficial (PDF) -->
+          <button
+            type="button"
+            (click)="setTab('report')"
+            [class]="currentTab() === 'report'
+              ? 'bg-emerald-600 text-white font-bold shadow-md shadow-emerald-950/20'
+              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'"
+            class="w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs transition-all cursor-pointer"
+          >
+            <div class="flex items-center gap-2.5">
+              <mat-icon class="text-base">picture_as_pdf</mat-icon>
+              <span>Relatório Oficial (PDF)</span>
+            </div>
+          </button>
+        }
+
+        <!-- Seção exclusiva para Perfil Taxador (SRE Carangola) -->
+        @if (authService.isTaxador()) {
+          <div class="pt-2 mt-2">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 px-3 py-1 mb-1">
+              Painel Taxador (SRE)
+            </div>
+
+            <button
+              type="button"
+              (click)="setTab('overview')"
+              [class]="currentTab() === 'overview'
+                ? 'bg-blue-900 text-white font-bold shadow-md'
+                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'"
+              class="w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs transition-all cursor-pointer"
+            >
+              <div class="flex items-center gap-2.5">
+                <mat-icon class="text-base">dashboard</mat-icon>
+                <span>Painel Consolidado</span>
+              </div>
+            </button>
+          </div>
+        }
+
+        <!-- Seção exclusiva para Perfil Admin (Gestão de Taxadores) -->
+        @if (authService.isAdmin()) {
+          <div class="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400 px-3 py-1 mb-1">
+              Perfil Admin SGEF
+            </div>
+            
+            <button
+              type="button"
+              (click)="setTab('admin_taxadores')"
+              [class]="currentTab() === 'admin_taxadores'
+                ? 'bg-purple-900 text-white font-bold shadow-md'
+                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'"
+              class="w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs transition-all cursor-pointer"
+            >
+              <div class="flex items-center gap-2.5">
+                <mat-icon class="text-base">group</mat-icon>
+                <span>Gerenciar Taxadores</span>
+              </div>
+            </button>
+          </div>
+        }
+
+        <!-- Utilitários -->
+        <div class="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800">
+          <button
+            type="button"
+            (click)="setTab('manuals')"
+            [class]="currentTab() === 'manuals' ? 'bg-slate-800 text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'"
+            class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs transition-all cursor-pointer"
+          >
+            <mat-icon class="text-base text-blue-400">menu_book</mat-icon>
+            <span>Manuais de Uso</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="setTab('calendar_sync')"
+            [class]="currentTab() === 'calendar_sync' ? 'bg-slate-800 text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'"
+            class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs transition-all cursor-pointer mt-1"
+          >
+            <mat-icon class="text-base text-amber-400">sync</mat-icon>
+            <span>Google Calendar</span>
+          </button>
+        </div>
+
+      </nav>
+    </aside>
+
+    <!-- Área de Conteúdo Principal -->
+    <main class="flex-1 w-full min-w-0">
+      @switch (currentTab()) {
+        @case ('staff') {
+          <app-staff-view
+            (addStaff)="openNewStaffModal()"
+            (editStaff)="openEditStaffModal($event)"
+            (scheduleForStaff)="handleScheduleForStaff($event)"
+          />
+        }
+        @case ('virada_ano') {
+          <app-virada-ano-view
+            (navigateToTab)="setTab($any($event))"
+            (addStaffForYear)="openNewStaffModalForYear($event)"
+            (editStaff)="openEditStaffModal($event)"
+            (scheduleForStaffInYear)="handleScheduleForStaff($event.staffId, $event.year)"
+          />
+        }
+        @case ('schedules') {
+          <app-schedules-list
+            (newSchedule)="openNewScheduleModal()"
+            (editSchedule)="openEditScheduleModal($event)"
+          />
+        }
+        @case ('timeline') {
+          <app-visual-calendar />
+        }
+        @case ('report') {
+          <app-vacation-report />
+        }
+        @case ('carangola') {
+          <app-carangola-scale-view />
+        }
+        @case ('overview') {
+          <app-dashboard-overview
+            (navigateTab)="setTab($any($event))"
+            (newSchedule)="openNewScheduleModal()"
+          />
+        }
+        @case ('admin_taxadores') {
+          <app-admin-taxadores-view />
+        }
+        @case ('calendar_sync') {
+          <app-calendar-sync-view />
+        }
+        @case ('manuals') {
+          <app-manuals-view />
+        }
+      }
+    </main>
+
+  </div>
+
+  <!-- Institutional Footer -->
+  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-6 text-slate-500 dark:text-slate-400 text-xs mt-auto print:hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+      <div>
+        <div class="font-bold text-slate-700 dark:text-slate-200">
+          SGEF — Sistema de Gestão e Escala de Férias Regulamentares
+        </div>
+        <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+          Secretaria de Estado de Educação de Minas Gerais (SEE/MG) • SRE Carangola
+        </div>
+      </div>
+      <div class="flex items-center gap-4 text-[11px]">
+        <span class="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Ambiente Oficial SRE Carangola</span>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modals -->
+  @if (isScheduleModalOpen()) {
+    <app-schedule-modal
+      [editingSchedule]="editingSchedule()"
+      (closeModal)="closeScheduleModal()"
+      (saved)="onScheduleSaved()"
+    />
+  }
+
+  @if (isStaffModalOpen()) {
+    <app-staff-modal
+      [editingStaff]="editingStaff()"
+      [targetExerciseYear]="staffModalTargetYear()"
+      (closeModal)="closeStaffModal()"
+      (saved)="onStaffSaved()"
+      (saveAndSchedule)="onStaffSavedAndSchedule($event)"
+    />
+  }
+
+  <!-- Toast Notification -->
+  @if (vacationService.activeToast(); as toast) {
+    <div
+      role="status"
+      aria-live="polite"
+      class="fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700 text-xs animate-in fade-in slide-in-from-bottom-3 print:hidden"
+    >
+      @if (toast.type === 'success') {
+        <mat-icon class="text-emerald-400" aria-hidden="true">check_circle</mat-icon>
+      } @else if (toast.type === 'error') {
+        <mat-icon class="text-rose-400" aria-hidden="true">error</mat-icon>
+      } @else {
+        <mat-icon class="text-blue-400" aria-hidden="true">info</mat-icon>
+      }
+      <span class="flex-1 font-medium">{{ toast.message }}</span>
+    </div>
+  }
+  <router-outlet />
+</div>
+}
