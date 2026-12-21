@@ -102,6 +102,29 @@ export class AuthService {
     }
   }
 
+  private async parseJsonResponse<T>(res: Response): Promise<T> {
+    const contentType = res.headers.get('content-type') || '';
+    const text = await res.text();
+    if (!contentType.toLowerCase().includes('application/json')) {
+      const trimmed = text.trimStart();
+      if (trimmed.startsWith('<')) {
+        throw new Error(
+          `O servidor retornou uma página HTML em vez de JSON (HTTP ${res.status}). Verifique se o backend da API está ativo e tente novamente.`
+        );
+      }
+      throw new Error(
+        `Resposta inesperada do servidor (HTTP ${res.status}). Tente novamente em alguns instantes.`
+      );
+    }
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      throw new Error(
+        `Não foi possível interpretar a resposta JSON do servidor (HTTP ${res.status}).`
+      );
+    }
+  }
+
   async checkAuthStatus(): Promise<void> {
     if (typeof fetch !== 'function') return;
     this.isCheckingAuth.set(true);
@@ -110,11 +133,11 @@ export class AuthService {
         headers: AuthService.getAuthHeaders(),
       });
       if (!res.ok) return;
-      const data = (await res.json()) as {
+      const data = await this.parseJsonResponse<{
         needsSetup?: boolean;
         authenticated?: boolean;
         user?: UserSession | null;
-      };
+      }>(res);
       this.needsSetup.set(Boolean(data.needsSetup));
       if (data.authenticated && data.user) {
         const currentToken = AuthService.getAuthToken() || undefined;
@@ -143,12 +166,12 @@ export class AuthService {
       body: JSON.stringify(params),
     });
 
-    const data = (await res.json()) as {
+    const data = await this.parseJsonResponse<{
       success?: boolean;
       message?: string;
       user?: UserSession;
       token?: string;
-    };
+    }>(res);
 
     if (!res.ok || !data.success || !data.user || !data.token) {
       throw new Error(data.message || 'Falha ao concluir a configuração inicial do SGEF.');
@@ -190,12 +213,12 @@ export class AuthService {
       }),
     });
 
-    const data = (await res.json()) as {
+    const data = await this.parseJsonResponse<{
       success?: boolean;
       message?: string;
       user?: UserSession;
       token?: string;
-    };
+    }>(res);
 
     if (!res.ok || !data.success || !data.user || !data.token) {
       if (res.status === 503) {
@@ -241,7 +264,7 @@ export class AuthService {
       body: JSON.stringify({ currentPassword, newPassword }),
     });
 
-    const data = (await res.json()) as { success?: boolean; message?: string };
+    const data = await this.parseJsonResponse<{ success?: boolean; message?: string }>(res);
     const success = Boolean(res.ok && data.success);
     const message =
       data.message ||
@@ -260,7 +283,7 @@ export class AuthService {
         headers: AuthService.getAuthHeaders(),
       });
       if (!res.ok) return;
-      const data = (await res.json()) as { success?: boolean; data?: TaxadorAssignment[] };
+      const data = await this.parseJsonResponse<{ success?: boolean; data?: TaxadorAssignment[] }>(res);
       if (data.success && Array.isArray(data.data)) {
         this.taxadores.set(data.data);
       }
@@ -278,11 +301,11 @@ export class AuthService {
         headers: AuthService.getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(taxador),
       });
-      const data = (await res.json()) as {
+      const data = await this.parseJsonResponse<{
         success?: boolean;
         message?: string;
         data?: TaxadorAssignment;
-      };
+      }>(res);
       if (!res.ok || !data.success || !data.data) {
         this.vacationService.showToast(data.message || 'Erro ao cadastrar taxador.', 'error');
         return false;
@@ -306,11 +329,11 @@ export class AuthService {
         headers: AuthService.getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(updated),
       });
-      const data = (await res.json()) as {
+      const data = await this.parseJsonResponse<{
         success?: boolean;
         message?: string;
         data?: TaxadorAssignment;
-      };
+      }>(res);
       if (!res.ok || !data.success || !data.data) {
         this.vacationService.showToast(data.message || 'Erro ao atualizar taxador.', 'error');
         return false;

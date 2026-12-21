@@ -1353,6 +1353,27 @@ app.post(
   }
 );
 
+// Garante que qualquer rota /api/* inexistente ou método não suportado retorne JSON (nunca HTML/SSR)
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `Endpoint da API não encontrado (${req.method} ${req.originalUrl}).`,
+  });
+});
+
+// Tratamento de erros em JSON para rotas /api/*
+app.use('/api', (err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+  console.error('[SGEF API Error]', err instanceof Error ? err.message : 'erro desconhecido');
+  res.status(500).json({
+    success: false,
+    message: 'Erro interno no servidor ao processar a requisição da API.',
+  });
+});
+
 /**
  * Serve static files from /browser
  */
