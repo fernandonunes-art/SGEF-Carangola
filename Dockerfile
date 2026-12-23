@@ -6,24 +6,28 @@
 # ------------------------------------------------------------------------------
 # Stage 1: Build
 # ------------------------------------------------------------------------------
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
 # Instalação de dependências corporativas com cache de pacotes
 COPY package*.json ./
-RUN npm ci --no-audit --prefer-offline
+RUN if [ -f package-lock.json ]; then \
+      npm ci --legacy-peer-deps --no-audit --no-fund --prefer-offline; \
+    else \
+      npm install --legacy-peer-deps --no-audit --no-fund --prefer-offline; \
+    fi
 
 # Cópia do código-fonte completo
 COPY . .
 
 # Compilação unificada: Frontend Angular SSR + Backend Express
-RUN npm run build && npm prune --omit=dev --no-audit
+RUN npm run build && npm prune --omit=dev --legacy-peer-deps --no-audit --no-fund
 
 # ------------------------------------------------------------------------------
 # Stage 2: Production (Imagem enxuta e segura)
 # ------------------------------------------------------------------------------
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 
 WORKDIR /app
 

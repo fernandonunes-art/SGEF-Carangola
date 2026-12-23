@@ -1,0 +1,14 @@
+node_modules
+dist
+.angular
+.git
+.env
+.env.*
+!.env.example
+npm-debug.log*
+yarn-error.log*
+coverage
+.vscode
+.idea
+.DS_Store
+Thumbs.db
