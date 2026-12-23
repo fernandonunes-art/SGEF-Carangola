@@ -18,12 +18,14 @@ export class LoginViewComponent {
 
   readonly showPassword = signal(false);
   readonly showSetupPassword = signal(false);
+  readonly loginStep = signal<'email' | 'password'>('email');
   readonly isSubmitting = signal(false);
   readonly isSettingUp = signal(false);
   readonly isRecovering = signal(false);
   readonly isForgotModalOpen = signal(false);
   readonly recoverySuccessMessage = signal<string | null>(null);
   readonly loginError = signal<string | null>(null);
+  readonly googleNotice = signal<string | null>(null);
   readonly setupError = signal<string | null>(null);
 
   readonly loginForm = new FormGroup({
@@ -81,6 +83,12 @@ export class LoginViewComponent {
   constructor() {
     this.loginForm.controls.email.valueChanges.subscribe((email) => {
       this.emailValue.set(email || '');
+      if (this.loginError()) {
+        this.loginError.set(null);
+      }
+      if (this.googleNotice()) {
+        this.googleNotice.set(null);
+      }
     });
 
     this.loginForm.controls.schoolId.valueChanges.subscribe((schId) => {
@@ -104,6 +112,30 @@ export class LoginViewComponent {
   isPasswordInvalid(): boolean {
     const ctrl = this.loginForm.controls.password;
     return ctrl.invalid && (ctrl.dirty || ctrl.touched);
+  }
+
+  onContinueWithEmail(): void {
+    this.loginError.set(null);
+    this.googleNotice.set(null);
+    const emailCtrl = this.loginForm.controls.email;
+    emailCtrl.markAsTouched();
+    emailCtrl.markAsDirty();
+    if (emailCtrl.invalid) {
+      return;
+    }
+    this.loginStep.set('password');
+  }
+
+  onBackToEmailStep(): void {
+    this.loginError.set(null);
+    this.loginStep.set('email');
+  }
+
+  onGoogleSignInClick(): void {
+    this.loginError.set(null);
+    this.googleNotice.set(
+      'O login com Google ainda não está habilitado neste ambiente porque a configuração automática do Firebase retornou falta de permissão na conta. Utilize seu e-mail pré-cadastrado e senha acima ou solicite ao administrador a vinculação de um projeto Firebase autorizado.'
+    );
   }
 
   async onSubmitSetup(): Promise<void> {
@@ -140,6 +172,11 @@ export class LoginViewComponent {
 
   async onSubmitLogin(): Promise<void> {
     this.loginError.set(null);
+    if (this.loginStep() === 'email') {
+      this.onContinueWithEmail();
+      return;
+    }
+
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
       return;
