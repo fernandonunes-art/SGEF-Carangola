@@ -23,6 +23,8 @@ import {
   serverAuthService,
 } from './server/services/auth-service.js';
 import { escapeHtml, getRuntimeSecret } from './server/services/runtime-secret.js';
+import { getPublicSupabaseConfig, verifySupabaseAccessToken } from './server/services/supabase-auth.js';
+import { isPostgresConfigured } from './server/db/index.js';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -42,9 +44,13 @@ app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  const supabaseConfig = getPublicSupabaseConfig();
+  const connectSrc = supabaseConfig.origin
+    ? `'self' ${supabaseConfig.origin}`
+    : "'self'";
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'self';"
+    `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src ${connectSrc}; frame-ancestors 'self';`
   );
 
   if (process.env['NODE_ENV'] === 'production') {
@@ -94,7 +100,19 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     status: 'healthy',
     service: 'sgef-sre-carangola',
+    databaseConfigured: isPostgresConfigured(),
+    supabaseAuthEnabled: getPublicSupabaseConfig().enabled,
     timestamp: new Date().toISOString(),
+  });
+});
+
+app.get('/api/auth/supabase/config', (_req, res) => {
+  const config = getPublicSupabaseConfig();
+  res.json({
+    success: true,
+    enabled: config.enabled,
+    url: config.url,
+    anonKey: config.anonKey,
   });
 });
 
@@ -104,6 +122,7 @@ app.get('/api/auth/status', (req, res) => {
   res.json({
     success: true,
     needsSetup: serverAuthService.isSetupNeeded(),
+    supabaseEnabled: getPublicSupabaseConfig().enabled,
     authenticated: user !== null,
     user,
   });
@@ -131,6 +150,50 @@ app.post('/api/auth/login', authRateLimiter, (req, res) => {
   const schoolId = typeof body['schoolId'] === 'string' ? body['schoolId'] : undefined;
 
   const result = serverAuthService.authenticate(email, password, schoolId);
+  res.status(result.status).json({
+    success: result.success,
+    message: result.message,
+    user: result.user,
+    token: result.token,
+  });
+});
+
+app.post('/api/auth/supabase', authRateLimiter, async (req, res) => {
+  const supabaseConfig = getPublicSupabaseConfig();
+  if (!supabaseConfig.enabled) {
+    res.status(503).json({
+      success: false,
+      message: 'Supabase Auth não está configurado neste servidor. Defina SUPABASE_URL e SUPABASE_ANON_KEY nas variáveis de ambiente.',
+    });
+    return;
+  }
+
+  const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+  const accessToken = typeof body['accessToken'] === 'string' ? body['accessToken'] : '';
+  const schoolId = typeof body['schoolId'] === 'string' ? body['schoolId'] : undefined;
+
+  if (!accessToken) {
+    res.status(400).json({
+      success: false,
+      message: 'Token de autenticação do Google/Supabase ausente.',
+    });
+    return;
+  }
+
+  const verified = await verifySupabaseAccessToken(accessToken);
+  if (!verified) {
+    res.status(401).json({
+      success: false,
+      message: 'Não foi possível validar sua conta Google junto ao Supabase Auth ou o e-mail não está confirmado.',
+    });
+    return;
+  }
+
+  const result = await serverAuthService.authenticateVerifiedEmail(
+    verified.email,
+    schoolId,
+    verified.name
+  );
   res.status(result.status).json({
     success: result.success,
     message: result.message,

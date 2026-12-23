@@ -123,10 +123,17 @@
           </form>
         } @else {
           <!-- ALERTAS -->
-          @if (loginError(); as lErr) {
+          @if (loginError() || authService.oauthError(); as lErr) {
             <div role="alert" class="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 flex items-start gap-2">
               <mat-icon class="!text-base !w-4 !h-4 shrink-0 mt-0.5" aria-hidden="true">error</mat-icon>
               <span>{{ lErr }}</span>
+            </div>
+          }
+
+          @if (authService.isCompletingOAuth()) {
+            <div role="status" class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-[#163357] flex items-center gap-2">
+              <span class="w-4 h-4 border-2 border-[#163357]/25 border-t-[#163357] rounded-full animate-spin shrink-0"></span>
+              <span>Validando sua conta Google no servidor...</span>
             </div>
           }
 
@@ -303,20 +310,26 @@
             <div class="flex-grow border-t border-slate-200"></div>
           </div>
 
-          <!-- Botão Entrar com Google (estilo oficial) -->
+          <!-- Botão Entrar com Google (Supabase OAuth) -->
           <button
             type="button"
             (click)="onGoogleSignInClick()"
-            class="w-full bg-white hover:bg-slate-50 border border-slate-300 text-[#1e293b] font-extrabold text-[13px] tracking-[0.06em] uppercase py-3 px-5 rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center gap-3 active:scale-[0.99]"
+            [disabled]="isStartingGoogle() || authService.isCompletingOAuth()"
+            class="w-full bg-white hover:bg-slate-50 border border-slate-300 text-[#1e293b] font-extrabold text-[13px] tracking-[0.06em] uppercase py-3 px-5 rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center gap-3 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 48 48" aria-hidden="true">
-              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-              <path fill="none" d="M0 0h48v48H0z" />
-            </svg>
-            <span>Entrar com Google</span>
+            @if (isStartingGoogle()) {
+              <span class="w-4 h-4 border-2 border-slate-300 border-t-[#163357] rounded-full animate-spin"></span>
+              <span>Redirecionando...</span>
+            } @else {
+              <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                <path fill="none" d="M0 0h48v48H0z" />
+              </svg>
+              <span>Entrar com Google</span>
+            }
           </button>
 
           <!-- Rodapé explicativo -->
@@ -325,7 +338,7 @@
               Sem acesso ainda? Solicite ao administrador o pré-cadastro do seu e-mail com o perfil correspondente (Secretário, Diretor, Taxador ou Admin).
             </p>
             <p class="font-mono text-[10.5px] text-slate-400">
-              Google OAuth ou E-mail Pré-Cadastrado &bull; SGEF SEE-MG
+              Google OAuth ou E-mail Pré-Cadastrado &bull; Supabase Auth
             </p>
           </div>
         }

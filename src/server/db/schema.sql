@@ -16,11 +16,17 @@ CREATE TABLE IF NOT EXISTS escolas (
 );
 
 -- 2. TABELA DE USUÁRIOS DO SISTEMA (usuarios)
+-- E-mails pré-cadastrados autorizados a acessar via Google OAuth (Supabase Auth) ou senha institucional
 CREATE TABLE IF NOT EXISTS usuarios (
     id VARCHAR(64) PRIMARY KEY,
-    email VARCHAR(255) NOT NULL UNIQUE, -- Institucional @educacao.mg.gov.br
-    perfil VARCHAR(32) NOT NULL CHECK (perfil IN ('ESCOLA_DIRECAO', 'DIPE_ADMIN')),
+    nome VARCHAR(255),
+    email VARCHAR(255) NOT NULL UNIQUE,
+    masp VARCHAR(32),
+    perfil VARCHAR(32) NOT NULL CHECK (
+        perfil IN ('ESCOLA', 'ESCOLA_DIRECAO', 'TAXADOR', 'DIPE_ADMIN', 'ADMIN', 'ADMIN_TI')
+    ),
     escola_id VARCHAR(64),
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_usuario_escola 
         FOREIGN KEY (escola_id) 
@@ -28,6 +34,11 @@ CREATE TABLE IF NOT EXISTS usuarios (
         ON DELETE SET NULL 
         ON UPDATE CASCADE
 );
+
+-- Migração segura para bancos já criados anteriormente
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS nome VARCHAR(255);
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS masp VARCHAR(32);
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS ativo BOOLEAN NOT NULL DEFAULT TRUE;
 
 -- 3. TABELA DE SERVIDORES (servidores)
 CREATE TABLE IF NOT EXISTS servidores (

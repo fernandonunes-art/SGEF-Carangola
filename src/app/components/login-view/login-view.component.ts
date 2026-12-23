@@ -20,6 +20,7 @@ export class LoginViewComponent {
   readonly showSetupPassword = signal(false);
   readonly loginStep = signal<'email' | 'password'>('email');
   readonly isSubmitting = signal(false);
+  readonly isStartingGoogle = signal(false);
   readonly isSettingUp = signal(false);
   readonly isRecovering = signal(false);
   readonly isForgotModalOpen = signal(false);
@@ -131,11 +132,31 @@ export class LoginViewComponent {
     this.loginStep.set('email');
   }
 
-  onGoogleSignInClick(): void {
+  async onGoogleSignInClick(): Promise<void> {
     this.loginError.set(null);
-    this.googleNotice.set(
-      'O login com Google ainda não está habilitado neste ambiente porque a configuração automática do Firebase retornou falta de permissão na conta. Utilize seu e-mail pré-cadastrado e senha acima ou solicite ao administrador a vinculação de um projeto Firebase autorizado.'
-    );
+    this.googleNotice.set(null);
+    this.authService.oauthError.set(null);
+
+    if (!this.authService.supabaseEnabled()) {
+      this.googleNotice.set(
+        'Para ativar o login com Google, configure SUPABASE_URL e SUPABASE_ANON_KEY nas variáveis de ambiente do Render e habilite o provedor Google no painel do Supabase. Enquanto isso, acesse com seu e-mail pré-cadastrado e senha acima.'
+      );
+      return;
+    }
+
+    this.isStartingGoogle.set(true);
+    try {
+      await this.authService.signInWithGoogleViaSupabase();
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível iniciar o login com Google.';
+      this.googleNotice.set(msg);
+      this.vacationService.showToast(msg, 'error');
+    } finally {
+      this.isStartingGoogle.set(false);
+    }
   }
 
   async onSubmitSetup(): Promise<void> {

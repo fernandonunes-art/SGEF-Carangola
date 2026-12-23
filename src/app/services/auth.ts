@@ -63,6 +63,9 @@ export class AuthService {
 
   readonly currentUser = signal<UserSession | null>(null);
   readonly needsSetup = signal<boolean>(false);
+  readonly supabaseEnabled = signal<boolean>(false);
+  readonly oauthError = signal<string | null>(null);
+  readonly isCompletingOAuth = signal<boolean>(false);
   readonly isCheckingAuth = signal<boolean>(false);
   readonly taxadores = signal<TaxadorAssignment[]>([]);
 
@@ -97,6 +100,7 @@ export class AuthService {
         // Ignora indisponibilidade de storage
       }
       if (typeof fetch === 'function') {
+        this.handleOAuthCallbackHashIfPresent();
         void this.checkAuthStatus();
       }
     }
@@ -135,10 +139,12 @@ export class AuthService {
       if (!res.ok) return;
       const data = await this.parseJsonResponse<{
         needsSetup?: boolean;
+        supabaseEnabled?: boolean;
         authenticated?: boolean;
         user?: UserSession | null;
       }>(res);
       this.needsSetup.set(Boolean(data.needsSetup));
+      this.supabaseEnabled.set(Boolean(data.supabaseEnabled));
       if (data.authenticated && data.user) {
         const currentToken = AuthService.getAuthToken() || undefined;
         const nextSession: UserSession = { ...data.user, token: currentToken };
@@ -232,7 +238,12 @@ export class AuthService {
       token: data.token,
     };
 
+    return this.applyAuthenticatedSession(session);
+  }
+
+  private applyAuthenticatedSession(session: UserSession): UserSession {
     AuthService.activeSession = session;
+    this.oauthError.set(null);
     this.currentUser.set(session);
 
     if (session.schoolId && (session.role === 'ESCOLA' || session.role === 'ESCOLA_DIRECAO')) {
@@ -252,6 +263,123 @@ export class AuthService {
       'success'
     );
     return session;
+  }
+
+  private handleOAuthCallbackHashIfPresent(): void {
+    const rawHash = window.location.hash;
+    if (!rawHash || rawHash.length < 2) return;
+
+    const params = new URLSearchParams(rawHash.slice(1));
+    const accessToken = params.get('access_token');
+    const errorDescription = params.get('error_description') || params.get('error');
+
+    if (!accessToken && !errorDescription) return;
+
+    // Remove imediatamente o fragmento com token da URL e do histórico do navegador
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch {
+      // Ignora erro caso history não esteja disponível
+    }
+
+    if (errorDescription) {
+      const safeMsg = decodeURIComponent(errorDescription.replace(/\+/g, ' '));
+      this.oauthError.set(`Falha ao concluir login com Google: ${safeMsg}`);
+      return;
+    }
+
+    if (accessToken) {
+      void this.completeSupabaseOAuth(accessToken);
+    }
+  }
+
+  async completeSupabaseOAuth(accessToken: string, schoolIdInput?: string): Promise<UserSession | null> {
+    this.isCompletingOAuth.set(true);
+    this.oauthError.set(null);
+    try {
+      const res = await fetch('/api/auth/supabase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accessToken,
+          schoolId: schoolIdInput || undefined,
+        }),
+      });
+
+      const data = await this.parseJsonResponse<{
+        success?: boolean;
+        message?: string;
+        user?: UserSession;
+        token?: string;
+      }>(res);
+
+      if (!res.ok || !data.success || !data.user || !data.token) {
+        const msg =
+          data.message ||
+          'Seu e-mail Google não pôde ser autenticado ou não está pré-cadastrado no SGEF.';
+        this.oauthError.set(msg);
+        this.vacationService.showToast(msg, 'error');
+        return null;
+      }
+
+      return this.applyAuthenticatedSession({
+        ...data.user,
+        token: data.token,
+      });
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Erro ao validar autenticação Google no servidor.';
+      this.oauthError.set(msg);
+      this.vacationService.showToast(msg, 'error');
+      return null;
+    } finally {
+      this.isCompletingOAuth.set(false);
+    }
+  }
+
+  async signInWithGoogleViaSupabase(): Promise<void> {
+    this.oauthError.set(null);
+    const configRes = await fetch('/api/auth/supabase/config');
+    const config = await this.parseJsonResponse<{
+      enabled?: boolean;
+      url?: string | null;
+      anonKey?: string | null;
+    }>(configRes);
+
+    if (!configRes.ok || !config.enabled || !config.url || !config.anonKey) {
+      this.supabaseEnabled.set(false);
+      throw new Error(
+        'O login com Google (Supabase) ainda não está configurado neste ambiente. Defina SUPABASE_URL e SUPABASE_ANON_KEY nas variáveis de ambiente do Render e ative o provedor Google no Supabase.'
+      );
+    }
+
+    this.supabaseEnabled.set(true);
+    const { createClient } = await import('@supabase/supabase-js');
+    const supabase = createClient(config.url, config.anonKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        flowType: 'implicit',
+      },
+    });
+
+    const redirectTo = `${window.location.origin}/`;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        queryParams: {
+          prompt: 'select_account',
+        },
+      },
+    });
+
+    if (error) {
+      throw new Error(error.message || 'Não foi possível iniciar o login com Google.');
+    }
   }
 
   async changePassword(
@@ -393,6 +521,7 @@ export class AuthService {
 
     AuthService.activeSession = null;
     this.currentUser.set(null);
+    this.oauthError.set(null);
     this.taxadores.set([]);
 
     if (typeof window !== 'undefined') {

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
+import { db, isPostgresConfigured } from '../db/index.js';
 import { dbStore } from '../db/store.js';
 import { getRuntimeSecret } from './runtime-secret.js';
 
@@ -379,6 +380,120 @@ class ServerAuthService {
       success: true,
       status: 200,
       message: `Autenticado com sucesso: ${publicUser.name}`,
+      user: publicUser,
+      token,
+    };
+  }
+
+  /**
+   * Emite sessão SGEF para um e-mail já verificado por provedor externo confiável (Supabase Auth / Google OAuth),
+   * exigindo que o e-mail esteja pré-cadastrado e ativo no servidor ou na tabela PostgreSQL `usuarios`.
+   */
+  async authenticateVerifiedEmail(
+    emailInput: string,
+    requestedSchoolId?: string,
+    displayName?: string
+  ): Promise<{ success: boolean; status: number; message: string; user?: PublicUserSession; token?: string }> {
+    const email = typeof emailInput === 'string' ? emailInput.trim().toLowerCase() : '';
+    if (!email || !email.includes('@')) {
+      return { success: false, status: 400, message: 'E-mail verificado inválido.' };
+    }
+
+    let user = this.usersByEmail.get(email);
+
+    if ((!user || !user.active) && isPostgresConfigured()) {
+      try {
+        const result = await db.query<{
+          id: string;
+          nome: string | null;
+          email: string;
+          masp: string | null;
+          perfil: string;
+          escola_id: string | null;
+          ativo: boolean | null;
+        }>(
+          'SELECT id, nome, email, masp, perfil, escola_id, ativo FROM usuarios WHERE LOWER(email) = $1 LIMIT 1',
+          [email]
+        );
+
+        const row = result.rows[0];
+        if (row && row.ativo !== false) {
+          const allowedRoles: ServerUserRole[] = [
+            'ESCOLA',
+            'ESCOLA_DIRECAO',
+            'TAXADOR',
+            'DIPE_ADMIN',
+            'ADMIN',
+            'ADMIN_TI',
+          ];
+          const normalizedRole = allowedRoles.includes(row.perfil as ServerUserRole)
+            ? (row.perfil as ServerUserRole)
+            : 'ESCOLA_DIRECAO';
+
+          const school = row.escola_id ? dbStore.getSchoolById(row.escola_id) : undefined;
+          const roleLabel = isAdminRole(normalizedRole)
+            ? 'Perfil Admin — Gestão SRE Carangola'
+            : normalizedRole === 'TAXADOR' || normalizedRole === 'DIPE_ADMIN'
+              ? 'Perfil Taxador / DIPE Carangola'
+              : school
+                ? `Perfil Escola — ${school.name}`
+                : 'Perfil Escola — Unidade Vinculada';
+
+          const randomSecret = crypto.randomBytes(24).toString('hex');
+          user = this.createOrUpdateUser(
+            {
+              id: row.id,
+              name: row.nome?.trim() || displayName?.trim() || school?.director || email.split('@')[0],
+              email: row.email.trim().toLowerCase(),
+              role: normalizedRole,
+              roleLabel,
+              schoolId: school?.id || row.escola_id || undefined,
+              schoolName: school?.name,
+              schoolCode: school?.code,
+              municipality: school?.municipality,
+              directorName: school?.director,
+              masp: row.masp?.trim() || 'Não informado',
+              assignedSchoolIds: [],
+              active: true,
+            },
+            randomSecret
+          );
+        }
+      } catch (err) {
+        console.error(
+          '[SGEF Auth] Falha ao consultar tabela usuarios no PostgreSQL:',
+          err instanceof Error ? err.message : 'erro desconhecido'
+        );
+      }
+    }
+
+    if (!user || !user.active) {
+      return {
+        success: false,
+        status: 403,
+        message: `O e-mail ${email} ainda não está pré-cadastrado ou ativo no SGEF. Solicite ao administrador o cadastro com o perfil correspondente (Secretário, Diretor, Taxador ou Admin).`,
+      };
+    }
+
+    if (isSchoolRole(user.role) && requestedSchoolId) {
+      const resolvedReq = dbStore.resolveSchoolId(requestedSchoolId);
+      if (user.schoolId && dbStore.resolveSchoolId(user.schoolId) !== resolvedReq) {
+        return {
+          success: false,
+          status: 403,
+          message: 'A conta informada não pertence à unidade escolar selecionada.',
+        };
+      }
+    }
+
+    const loginTime = new Date().toISOString();
+    const publicUser = this.toPublicSession(user, loginTime);
+    const token = this.issueToken(user);
+
+    return {
+      success: true,
+      status: 200,
+      message: `Autenticado via Google com sucesso: ${publicUser.name}`,
       user: publicUser,
       token,
     };
